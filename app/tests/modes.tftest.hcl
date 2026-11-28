@@ -327,9 +327,9 @@ run "foundry_create" {
       clientId  = "11111111-2222-3333-4444-555555555555"
       accountId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.CognitiveServices/accounts/acme-helpdesk-foundry"
       deployments = [
-        { name = "claude-sonnet-4-6", model = "claude-sonnet-4-6", version = "1", capacity = 1 },
-        { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 1 },
-        { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 1 },
+        { name = "claude-sonnet-4-6", model = "claude-sonnet-4-6", version = "1", capacity = 80 },
+        { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 40 },
+        { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 80 },
       ]
       organization = { name = "", industry = "", country = "" }
     }

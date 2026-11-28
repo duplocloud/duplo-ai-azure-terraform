@@ -16,10 +16,12 @@ locals {
     contains(local.foundry_claude_regions, var.region) ? var.region : "eastus2"
   )
 
+  # Capacity is in thousands of tokens per minute; capacity 1 rate-limits every agent turn. These match the standard
+  # GlobalStandard Claude quota (Sonnet and Haiku 80, Opus 40); with less quota the setup Job deploys what is left.
   foundry_default_deployments = [
-    { name = "claude-sonnet-4-6", model = "claude-sonnet-4-6", version = "1", capacity = 1 },
-    { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 1 },
-    { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 1 },
+    { name = "claude-sonnet-4-6", model = "claude-sonnet-4-6", version = "1", capacity = 80 },
+    { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 40 },
+    { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 80 },
   ]
   # create: what the setup Job deploys; existing: the user's deployment names, registered as models.
   foundry_deployments = local.foundry_mode == "create" ? [
