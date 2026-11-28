@@ -27,6 +27,9 @@ locals {
     backend_share_gib           = try(local.platform_outputs.backend_share_gib, 100)
     dns_mode                    = try(local.platform_outputs.dns_mode, "")
     agic_restart_key            = try(local.platform_outputs.agic_restart_key, "")
+    resource_group_name         = try(local.platform_outputs.resource_group_name, "")
+    location                    = try(local.platform_outputs.location, "")
+    oidc_issuer_url             = try(local.platform_outputs.oidc_issuer_url, "")
   }
 
   create_addons = var.addons.mode == "create"
@@ -99,6 +102,13 @@ module "helpdesk" {
   azure_base_url = try(var.helpdesk.values.azure_base_url, null)
 
   local_admin_email = try(trimspace(var.helpdesk.values.local_admin_email), "")
+
+  # First-run setup's keyless Foundry LLM provider (helpdesk.values.foundry; default mode "create").
+  deployment_name     = var.deployment.name
+  resource_group_name = local.platform.resource_group_name
+  location            = local.platform.location
+  oidc_issuer_url     = local.platform.oidc_issuer_url
+  foundry             = try(var.helpdesk.values.foundry, {})
 
   xterm_enabled                    = try(var.helpdesk.values.xterm_enabled, null)
   mongodb_backup_enabled           = try(var.helpdesk.values.mongodb_backup_enabled, null)

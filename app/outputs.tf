@@ -36,3 +36,8 @@ output "generated" {
     mongodb_root_password = random_password.mongodb_root_password.result
   }
 }
+
+output "foundry" {
+  description = "First-run setup's Azure Foundry LLM provider: the account, endpoint, the backend identity's client id and roles"
+  value       = module.helpdesk.foundry
+}

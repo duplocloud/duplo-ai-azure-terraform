@@ -2,6 +2,11 @@ terraform {
   required_version = ">= 1.10.0"
 
   required_providers {
+    # First-run setup's Foundry account and the backend's managed identity (modules/helpdesk/foundry.tf).
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = "~> 4.30"
+    }
     helm = {
       source  = "hashicorp/helm"
       version = "~> 2.12"
@@ -60,4 +65,11 @@ provider "kubernetes" {
       args        = local.kubelogin_args
     }
   }
+}
+
+# Credentials as for the platform root: the Azure CLI login, or ARM_* environment variables (the console deployer).
+provider "azurerm" {
+  features {}
+
+  subscription_id = var.deployment.account_id
 }

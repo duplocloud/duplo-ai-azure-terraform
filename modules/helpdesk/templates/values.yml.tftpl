@@ -23,6 +23,15 @@ backend:
     accessModes:
       - ReadWriteMany
     size: ${backend_size}
+%{ if foundry_on ~}
+  # AKS workload identity: the backend signs in as its managed identity (first-run setup's Foundry LLM provider).
+  serviceAccount:
+    name: ${backend_service_account}
+    annotations:
+      azure.workload.identity/client-id: "${backend_client_id}"
+  podLabels:
+    azure.workload.identity/use: "true"
+%{ endif ~}
 %{ if length(backend_extra_env) > 0 ~}
   extraEnv:
 %{ for e in backend_extra_env ~}
@@ -120,3 +129,20 @@ upgrader:
     values:
       channels:
         initialChannel: hdst-stable
+%{ if foundry_on ~}
+# First-run setup (DUPLOAI-5822): seed a keyless Azure Foundry LLM provider on a fresh install. The deadline stays under
+# the helm_release timeout (the chart's default fits Helm's 5m default).
+firstRunSetup:
+  activeDeadlineSeconds: 840
+  llm:
+    azureFoundry:
+      baseUrl: "${foundry_base_url}"
+      clientId: "${backend_client_id}"
+%{ if foundry_create ~}
+      accountId: "${foundry_account_id}"
+      deployments: ${jsonencode(foundry_deployments)}
+%{ endif ~}
+%{ if length(foundry_existing_models) > 0 ~}
+    models: ${jsonencode(foundry_existing_models)}
+%{ endif ~}
+%{ endif ~}

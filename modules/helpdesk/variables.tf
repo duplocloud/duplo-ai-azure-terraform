@@ -179,3 +179,44 @@ variable "slack_app_portals" {
   default     = ""
   nullable    = false
 }
+
+variable "deployment_name" {
+  description = "Deployment name; prefixes the Foundry account and the backend's managed identity"
+  type        = string
+  default     = "helpdesk"
+  nullable    = false
+}
+
+variable "resource_group_name" {
+  description = "Resource group for the Foundry account and the backend's managed identity (the platform's)"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "location" {
+  description = "Region of the backend's managed identity (the platform's)"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "oidc_issuer_url" {
+  description = "AKS OIDC issuer URL; the backend's managed identity trusts tokens it issues for the backend's service account"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "foundry" {
+  description = <<-EOT
+    First-run setup's keyless Azure Foundry LLM provider (DUPLOAI-5822). mode: "create" (default: a Foundry account
+    here; the chart's setup Job creates the Claude deployments, best-effort), "existing" (resource_id, base_url and
+    deployment names of the user's own Foundry account) or "none". location: Foundry region for "create" (default: the
+    deployment region if it offers Claude, else eastus2). deployments: for "create", [{name, model, version, capacity}]
+    (default Sonnet 4.6, Opus 4.7, Haiku 4.5); for "existing", the deployment names.
+  EOT
+  type        = any
+  default     = {}
+  nullable    = false
+}

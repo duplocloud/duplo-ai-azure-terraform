@@ -78,6 +78,20 @@ variable "helpdesk" {
   }
 
   validation {
+    condition     = contains(["create", "existing", "none"], try(var.helpdesk.values.foundry.mode, "create"))
+    error_message = "helpdesk.values.foundry.mode must be \"create\" (default), \"existing\" or \"none\"."
+  }
+
+  validation {
+    condition = try(var.helpdesk.values.foundry.mode, "create") != "existing" || (
+      length(try(var.helpdesk.values.foundry.resource_id, "")) > 0
+      && length(try(var.helpdesk.values.foundry.base_url, "")) > 0
+      && length(try(var.helpdesk.values.foundry.deployments, [])) > 0
+    )
+    error_message = "helpdesk.values.foundry.mode \"existing\" needs resource_id (the Foundry account's ARM id), base_url (https://<resource>.services.ai.azure.com/anthropic) and deployments (Claude deployment names)."
+  }
+
+  validation {
     condition     = length(try(var.helpdesk.values.azure_base_url, "")) == 0 || length(lookup(var.secrets, "azure_api_key", "")) > 0
     error_message = "secrets.azure_api_key is required when helpdesk.values.azure_base_url is set."
   }
