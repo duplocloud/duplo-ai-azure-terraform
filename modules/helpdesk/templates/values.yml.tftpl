@@ -141,6 +141,7 @@ firstRunSetup:
 %{ if foundry_create ~}
       accountId: "${foundry_account_id}"
       deployments: ${jsonencode(foundry_deployments)}
+      organization: ${jsonencode(foundry_organization)}
 %{ endif ~}
 %{ if length(foundry_existing_models) > 0 ~}
     models: ${jsonencode(foundry_existing_models)}

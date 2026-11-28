@@ -331,6 +331,7 @@ run "foundry_create" {
         { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 1 },
         { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 1 },
       ]
+      organization = { name = "", industry = "", country = "" }
     }
     error_message = "the chart's first-run setup must get the Foundry endpoint, the identity, the account and the deployments to create"
   }
@@ -420,6 +421,30 @@ run "foundry_existing_requires_ids" {
 
   variables {
     helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { mode = "existing" } } }
+  }
+
+  expect_failures = [var.helpdesk]
+}
+
+# Azure deploys Claude only with the organization that will use it (name, industry, two-letter country code).
+run "foundry_organization" {
+  command = apply
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { organization = { name = "Contoso", industry = "Law", country = "us" } } } }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm.azureFoundry.organization == { name = "Contoso", industry = "Law", country = "US" }
+    error_message = "the organization must reach the chart's first-run setup, country upper-cased"
+  }
+}
+
+run "foundry_organization_rejects_bad_country" {
+  command = plan
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { organization = { name = "Contoso", industry = "Law", country = "United States" } } } }
   }
 
   expect_failures = [var.helpdesk]

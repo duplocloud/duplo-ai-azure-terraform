@@ -34,6 +34,7 @@ locals {
     foundry_account_id               = local.foundry_account_id
     foundry_deployments              = local.foundry_deployments
     foundry_existing_models          = local.foundry_existing_models
+    foundry_organization             = local.foundry_organization
   })
 
   # Secret values by key. Sensitive: only ever reach Helm through set_sensitive.

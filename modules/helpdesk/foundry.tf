@@ -32,6 +32,13 @@ locals {
   ] : []
   foundry_existing_models = local.foundry_mode == "existing" ? [for n in try(var.foundry.deployments, []) : { id = n }] : []
 
+  # Azure deploys Claude only with the organization that will use it; the setup Job sends it on each deployment.
+  foundry_organization = {
+    name     = try(tostring(var.foundry.organization.name), "")
+    industry = try(tostring(var.foundry.organization.industry), "")
+    country  = upper(try(tostring(var.foundry.organization.country), ""))
+  }
+
   # Globally unique subdomain, stable per deployment and resource group.
   foundry_subdomain = lower(substr("${var.deployment_name}-helpdesk-${substr(sha1("${var.resource_group_name}/${var.deployment_name}"), 0, 6)}", 0, 63))
 

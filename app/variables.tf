@@ -83,6 +83,11 @@ variable "helpdesk" {
   }
 
   validation {
+    condition     = can(regex("^[A-Za-z]{2}$", try(var.helpdesk.values.foundry.organization.country, "US")))
+    error_message = "helpdesk.values.foundry.organization.country must be a two-letter ISO 3166-1 country code, such as US."
+  }
+
+  validation {
     condition = try(var.helpdesk.values.foundry.mode, "create") != "existing" || (
       length(try(var.helpdesk.values.foundry.resource_id, "")) > 0
       && length(try(var.helpdesk.values.foundry.base_url, "")) > 0

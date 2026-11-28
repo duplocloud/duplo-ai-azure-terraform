@@ -58,7 +58,9 @@ from the platform state with `terraform_remote_state`.
   (`kubectl logs -n <namespace> job/<release>-first-run-setup`) says so and the install still comes up without an
   LLM provider. Use `foundry.mode = "existing"` with your own Foundry account (`resource_id`, `base_url`,
   `deployments`: the Claude deployment names), or `"none"`. `foundry.location` picks the Foundry region (default:
-  the deployment region if it offers Claude, else `eastus2`).
+  the deployment region if it offers Claude, else `eastus2`). Azure deploys Claude only with the organization that
+  will use it: set `foundry.organization = { name, industry, country }` (the real organization's values; `country` is a
+  two-letter code such as `US`). Without it the setup Job's log says to set it and no LLM provider is created.
 
 ## Helm chart
 

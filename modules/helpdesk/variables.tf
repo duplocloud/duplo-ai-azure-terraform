@@ -214,7 +214,9 @@ variable "foundry" {
     here; the chart's setup Job creates the Claude deployments, best-effort), "existing" (resource_id, base_url and
     deployment names of the user's own Foundry account) or "none". location: Foundry region for "create" (default: the
     deployment region if it offers Claude, else eastus2). deployments: for "create", [{name, model, version, capacity}]
-    (default Sonnet 4.6, Opus 4.7, Haiku 4.5); for "existing", the deployment names.
+    (default Sonnet 4.6, Opus 4.7, Haiku 4.5); for "existing", the deployment names. organization: { name, industry,
+    country } of the organization that will use Claude; Azure requires it (the real organization's values; country is
+    a two-letter code such as US) to deploy Anthropic models, so without it no Claude deployment is created.
   EOT
   type        = any
   default     = {}
