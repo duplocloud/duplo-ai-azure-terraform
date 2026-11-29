@@ -104,11 +104,14 @@ module "helpdesk" {
   local_admin_email = try(trimspace(var.helpdesk.values.local_admin_email), "")
 
   # First-run setup's keyless Foundry LLM provider (helpdesk.values.foundry; default mode "create").
-  deployment_name     = var.deployment.name
-  resource_group_name = local.platform.resource_group_name
-  location            = local.platform.location
-  oidc_issuer_url     = local.platform.oidc_issuer_url
-  foundry             = try(var.helpdesk.values.foundry, {})
+  deployment_name       = var.deployment.name
+  resource_group_name   = local.platform.resource_group_name
+  location              = local.platform.location
+  oidc_issuer_url       = local.platform.oidc_issuer_url
+  foundry               = try(var.helpdesk.values.foundry, {})
+  organization_name     = try(var.helpdesk.values.organization_name, null)
+  organization_industry = try(var.helpdesk.values.organization_industry, null)
+  organization_country  = try(var.helpdesk.values.organization_country, null)
 
   xterm_enabled                    = try(var.helpdesk.values.xterm_enabled, null)
   mongodb_backup_enabled           = try(var.helpdesk.values.mongodb_backup_enabled, null)

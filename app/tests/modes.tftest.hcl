@@ -449,3 +449,27 @@ run "foundry_organization_rejects_bad_country" {
 
   expect_failures = [var.helpdesk]
 }
+
+# The Cloud Setup wizard sets the organization as flat values (it can't edit the foundry object).
+run "foundry_organization_from_wizard" {
+  command = apply
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", organization_name = " Contoso ", organization_industry = "Law", organization_country = "us" } }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm.azureFoundry.organization == { name = "Contoso", industry = "Law", country = "US" }
+    error_message = "the wizard's organization values must reach the chart's first-run setup, trimmed and the country upper-cased"
+  }
+}
+
+run "foundry_organization_from_wizard_rejects_bad_country" {
+  command = plan
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", organization_name = "Contoso", organization_industry = "Law", organization_country = "USA" } }
+  }
+
+  expect_failures = [var.helpdesk]
+}

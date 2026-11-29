@@ -75,6 +75,29 @@ variable "azure_base_url" {
   nullable    = false
 }
 
+# Azure deploys Anthropic (Claude) models only with the organization that will use them. The Cloud Setup wizard sets
+# these; they take precedence over foundry.organization.
+variable "organization_name" {
+  description = "Your organization's legal name. Azure requires it to deploy Anthropic (Claude) models in your subscription."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "organization_industry" {
+  description = "Your organization's industry, e.g. Technology, Financial Services or Healthcare. Azure requires it to deploy Anthropic (Claude) models."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "organization_country" {
+  description = "Two-letter country code of your organization's headquarters, e.g. US. Azure requires it to deploy Anthropic (Claude) models."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
 # ── Authentication ────────────────────────────────────────────────────────────
 # Sign-in is the local admin only; SSO is configured in DuploCloud AI after deployment.
 variable "local_admin_email" {

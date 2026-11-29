@@ -59,8 +59,9 @@ from the platform state with `terraform_remote_state`.
   LLM provider. Use `foundry.mode = "existing"` with your own Foundry account (`resource_id`, `base_url`,
   `deployments`: the Claude deployment names), or `"none"`. `foundry.location` picks the Foundry region (default:
   the deployment region if it offers Claude, else `eastus2`). Azure deploys Claude only with the organization that
-  will use it: set `foundry.organization = { name, industry, country }` (the real organization's values; `country` is a
-  two-letter code such as `US`). Without it the setup Job's log says to set it and no LLM provider is created.
+  will use it: set `organization_name`, `organization_industry` and `organization_country` (the Cloud Setup wizard
+  asks for them; or `foundry.organization = { name, industry, country }`). Use your organization's real values;
+  `country` is a two-letter code such as `US`. Without it the setup Job's log says to set it and no LLM provider is created.
 
 ## Helm chart
 
