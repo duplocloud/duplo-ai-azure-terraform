@@ -26,6 +26,15 @@ locals {
     helpdesk_mcp_enabled             = var.helpdesk_mcp_enabled
     backend_image_tag                = var.backend_image_tag
     frontend_image_tag               = var.frontend_image_tag
+    foundry_on                       = local.foundry_on
+    foundry_create                   = local.foundry_create
+    backend_service_account          = local.backend_service_account
+    backend_client_id                = local.foundry_on ? azurerm_user_assigned_identity.backend[0].client_id : ""
+    foundry_base_url                 = local.foundry_base_url
+    foundry_account_id               = local.foundry_account_id
+    foundry_deployments              = local.foundry_deployments
+    foundry_existing_models          = local.foundry_existing_models
+    foundry_organization             = local.foundry_organization
   })
 
   # Secret values by key. Sensitive: only ever reach Helm through set_sensitive.
@@ -87,8 +96,13 @@ resource "helm_release" "helpdesk" {
     }
   }
 
+  # The setup Job (a post-install hook) signs in as the backend's identity: its federated credential and roles must
+  # exist first.
   depends_on = [
     kubernetes_namespace.this,
     kubernetes_persistent_volume_claim_v1.static,
+    azurerm_federated_identity_credential.backend,
+    azurerm_role_assignment.foundry_user,
+    azurerm_role_assignment.foundry_contributor,
   ]
 }

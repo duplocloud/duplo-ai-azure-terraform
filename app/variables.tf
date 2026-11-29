@@ -55,7 +55,8 @@ variable "addons" {
 # values: local_admin_email (required; sign-in is the local admin only, who is also the
 #   super user), and optional azure_base_url, chart_version, namespace, release_name,
 #   xterm_enabled, mongodb_backup_enabled, helpdesk_mcp_enabled, backend_image_tag,
-#   frontend_image_tag, slack_*
+#   frontend_image_tag, slack_*, foundry, organization_name, organization_industry,
+#   organization_country
 variable "helpdesk" {
   description = "DuploCloud AI layer (module helpdesk)"
   type        = any
@@ -75,6 +76,30 @@ variable "helpdesk" {
   validation {
     condition     = can(regex("^[^@\\s,]+@[^@\\s,]+\\.[^@\\s,]+$", try(trimspace(var.helpdesk.values.local_admin_email), "")))
     error_message = "DuploCloud AI needs helpdesk.values.local_admin_email, an email address (the admin who signs in first)."
+  }
+
+  validation {
+    condition     = contains(["create", "existing", "none"], try(var.helpdesk.values.foundry.mode, "create"))
+    error_message = "helpdesk.values.foundry.mode must be \"create\" (default), \"existing\" or \"none\"."
+  }
+
+  validation {
+    condition     = can(regex("^[A-Za-z]{2}$", try(var.helpdesk.values.foundry.organization.country, "US")))
+    error_message = "helpdesk.values.foundry.organization.country must be a two-letter ISO 3166-1 country code, such as US."
+  }
+
+  validation {
+    condition     = can(regex("^\\s*([A-Za-z]{2})?\\s*$", coalesce(try(var.helpdesk.values.organization_country, ""), " ")))
+    error_message = "helpdesk.values.organization_country must be a two-letter ISO 3166-1 country code, such as US."
+  }
+
+  validation {
+    condition = try(var.helpdesk.values.foundry.mode, "create") != "existing" || (
+      length(try(var.helpdesk.values.foundry.resource_id, "")) > 0
+      && length(try(var.helpdesk.values.foundry.base_url, "")) > 0
+      && length(try(var.helpdesk.values.foundry.deployments, [])) > 0
+    )
+    error_message = "helpdesk.values.foundry.mode \"existing\" needs resource_id (the Foundry account's ARM id), base_url (https://<resource>.services.ai.azure.com/anthropic) and deployments (Claude deployment names)."
   }
 
   validation {

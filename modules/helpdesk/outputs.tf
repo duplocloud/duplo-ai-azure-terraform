@@ -26,3 +26,22 @@ output "sensitive_value_labels" {
   description = "Labels (never values) of the secrets passed to Helm as sensitive set values"
   value       = [for s in local.sensitive_entries : s.label]
 }
+
+output "foundry" {
+  description = "First-run setup's Azure Foundry LLM provider: what was created and granted (for tests and audits)"
+  value = {
+    mode               = local.foundry_mode
+    account_created    = local.foundry_create
+    account_id         = local.foundry_account_id
+    base_url           = local.foundry_base_url
+    subdomain          = local.foundry_subdomain
+    location           = local.foundry_location
+    kind               = try(azurerm_cognitive_account.foundry[0].kind, "")
+    local_auth_enabled = try(azurerm_cognitive_account.foundry[0].local_auth_enabled, null)
+    identity_client_id = try(azurerm_user_assigned_identity.backend[0].client_id, "")
+    federated_subject  = try(azurerm_federated_identity_credential.backend[0].subject, "")
+    federated_issuer   = try(azurerm_federated_identity_credential.backend[0].issuer, "")
+    roles              = concat([for r in azurerm_role_assignment.foundry_user : r.role_definition_name], [for r in azurerm_role_assignment.foundry_contributor : r.role_definition_name])
+    role_scope         = try(azurerm_role_assignment.foundry_user[0].scope, "")
+  }
+}

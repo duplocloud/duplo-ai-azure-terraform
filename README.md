@@ -51,8 +51,17 @@ from the platform state with `terraform_remote_state`.
   on it.
 - A TLS certificate as a PFX (full chain plus private key) covering both DuploCloud AI hostnames.
 - A DuploCloud AI license token (passed as `secrets.licensing_token`).
-- A Claude deployment in [Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/) (formerly Azure AI
-  Foundry): its Anthropic endpoint (`https://<resource>.services.ai.azure.com/anthropic`) and key.
+- Nothing for the LLM. By default (`helpdesk.values.foundry.mode = "create"`) the app root creates a keyless
+  [Microsoft Foundry](https://learn.microsoft.com/azure/ai-foundry/) account and a managed identity for the backend
+  (AKS workload identity), and on a fresh install the chart's first-run setup deploys Claude there and seeds the LLM
+  provider, so the first ticket works. If the subscription can't deploy Anthropic models, the setup Job's log
+  (`kubectl logs -n <namespace> job/<release>-first-run-setup`) says so and the install still comes up without an
+  LLM provider. Use `foundry.mode = "existing"` with your own Foundry account (`resource_id`, `base_url`,
+  `deployments`: the Claude deployment names), or `"none"`. `foundry.location` picks the Foundry region (default:
+  the deployment region if it offers Claude, else `eastus2`). Azure deploys Claude only with the organization that
+  will use it: set `organization_name`, `organization_industry` and `organization_country` (the Cloud Setup wizard
+  asks for them; or `foundry.organization = { name, industry, country }`). Use your organization's real values;
+  `country` is a two-letter code such as `US`. Without it the setup Job's log says to set it and no LLM provider is created.
 
 ## Helm chart
 
@@ -119,8 +128,9 @@ Pass both `secrets` maps as `TF_VAR_secrets` so they never land in a file. The m
 (`modules/*/variables.tf`) are the full list of `values` each layer accepts, with descriptions and
 defaults. Notable ones: `cluster.values.api_authorized_ip_ranges` (limit the Kubernetes API to your IP;
 the NAT egress IP is added automatically), `cluster.values.node_vm_size`, `gateway.values.sku_name`
-(`WAF_v2` for a web application firewall), and `helpdesk.values.local_admin_email`, `azure_base_url`,
-`xterm_enabled`, `chart_version`.
+(`WAF_v2` for a web application firewall), and `helpdesk.values.local_admin_email`, `foundry`, `azure_base_url`
+(an optional Foundry endpoint plus `secrets.azure_api_key` for the agent's own key-based access), `xterm_enabled`,
+`chart_version`.
 
 ## Usage
 
@@ -168,7 +178,8 @@ Destroy in the reverse order: `app`, then `platform`. Adopted resources are left
 `platform`: resource group, network, gateway, cluster and storage identifiers (`app_gateway_public_ip`,
 `cluster_name`, `cluster_endpoint`, `storage_account_name`, `nat_public_ip`, `dns_mode`, `dns_records`,
 and more; see `platform/outputs.tf`). `app`: `helpdesk_url`, `load_balancer_hostname` (the gateway's public IP), `dns_records` (the
-records to create when DNS is external), and the sensitive `secrets` and `generated`.
+records to create when DNS is external), `foundry` (the Foundry account, endpoint and the backend identity's client id
+and roles), and the sensitive `secrets` and `generated`.
 
 ## Notes
 

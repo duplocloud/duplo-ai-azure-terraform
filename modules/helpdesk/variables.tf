@@ -75,6 +75,29 @@ variable "azure_base_url" {
   nullable    = false
 }
 
+# Azure deploys Anthropic (Claude) models only with the organization that will use them. The Cloud Setup wizard sets
+# these; they take precedence over foundry.organization.
+variable "organization_name" {
+  description = "Your organization's legal name. Azure requires it to deploy Anthropic (Claude) models in your subscription."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "organization_industry" {
+  description = "Your organization's industry, e.g. Technology, Financial Services or Healthcare. Azure requires it to deploy Anthropic (Claude) models."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "organization_country" {
+  description = "Two-letter country code of your organization's headquarters, e.g. US. Azure requires it to deploy Anthropic (Claude) models."
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
 # ── Authentication ────────────────────────────────────────────────────────────
 # Sign-in is the local admin only; SSO is configured in DuploCloud AI after deployment.
 variable "local_admin_email" {
@@ -177,5 +200,48 @@ variable "slack_app_portals" {
   description = "Slack app portals JSON config"
   type        = string
   default     = ""
+  nullable    = false
+}
+
+variable "deployment_name" {
+  description = "Deployment name; prefixes the Foundry account and the backend's managed identity"
+  type        = string
+  default     = "helpdesk"
+  nullable    = false
+}
+
+variable "resource_group_name" {
+  description = "Resource group for the Foundry account and the backend's managed identity (the platform's)"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "location" {
+  description = "Region of the backend's managed identity (the platform's)"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "oidc_issuer_url" {
+  description = "AKS OIDC issuer URL; the backend's managed identity trusts tokens it issues for the backend's service account"
+  type        = string
+  default     = ""
+  nullable    = false
+}
+
+variable "foundry" {
+  description = <<-EOT
+    First-run setup's keyless Azure Foundry LLM provider (DUPLOAI-5822). mode: "create" (default: a Foundry account
+    here; the chart's setup Job creates the Claude deployments, best-effort), "existing" (resource_id, base_url and
+    deployment names of the user's own Foundry account) or "none". location: Foundry region for "create" (default: the
+    deployment region if it offers Claude, else eastus2). deployments: for "create", [{name, model, version, capacity}]
+    (default Sonnet 4.6, Opus 4.7, Haiku 4.5); for "existing", the deployment names. organization: { name, industry,
+    country } of the organization that will use Claude; Azure requires it (the real organization's values; country is
+    a two-letter code such as US) to deploy Anthropic models, so without it no Claude deployment is created.
+  EOT
+  type        = any
+  default     = {}
   nullable    = false
 }

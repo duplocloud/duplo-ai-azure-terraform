@@ -1,5 +1,13 @@
 mock_provider "helm" {}
 mock_provider "kubernetes" {}
+mock_provider "azurerm" {
+  mock_resource "azurerm_user_assigned_identity" {
+    defaults = { client_id = "11111111-2222-3333-4444-555555555555", principal_id = "99999999-0000-0000-0000-000000000000", id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/acme-helpdesk-backend" }
+  }
+  mock_resource "azurerm_cognitive_account" {
+    defaults = { id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.CognitiveServices/accounts/acme-helpdesk-foundry" }
+  }
+}
 # Mock-only: the mock cannot honour `length`, so assertions check the configured length.
 mock_provider "random" {}
 
@@ -20,6 +28,7 @@ override_data {
       backend_share_gib           = 200
       dns_mode                    = "external"
       agic_restart_key            = "2026-11-27T00:00:00Z"
+      oidc_issuer_url             = "https://westus2.oic.prod-aks.azure.com/tenant/acme/"
     }
   }
 }
@@ -304,4 +313,163 @@ run "plans_without_platform_outputs" {
     condition     = length(kubernetes_annotations.agic_restart) == 0
     error_message = "no restart key (adopted cluster, or no platform state) means no AGIC restart"
   }
+}
+
+# First-run setup (DUPLOAI-5822): a keyless Azure Foundry LLM provider. Terraform creates what always succeeds (the
+# Foundry account, the backend's managed identity and its roles); the chart's setup Job creates the Claude deployments
+# best-effort, so a subscription that can't deploy Anthropic models never fails the apply.
+run "foundry_create" {
+  command = apply
+
+  assert {
+    condition = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm.azureFoundry == {
+      baseUrl   = "https://${module.helpdesk.foundry.subdomain}.services.ai.azure.com/anthropic"
+      clientId  = "11111111-2222-3333-4444-555555555555"
+      accountId = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.CognitiveServices/accounts/acme-helpdesk-foundry"
+      deployments = [
+        { name = "claude-sonnet-4-6", model = "claude-sonnet-4-6", version = "1", capacity = 80 },
+        { name = "claude-opus-4-7", model = "claude-opus-4-7", version = "1", capacity = 40 },
+        { name = "claude-haiku-4-5", model = "claude-haiku-4-5", version = "20251001", capacity = 80 },
+      ]
+      organization = { name = "", industry = "", country = "" }
+    }
+    error_message = "the chart's first-run setup must get the Foundry endpoint, the identity, the account and the deployments to create"
+  }
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).firstRunSetup.activeDeadlineSeconds == 840
+    error_message = "the setup Job's deadline must stay under the helm_release timeout"
+  }
+  assert {
+    condition = (
+      yamldecode(module.helpdesk.rendered_values).backend.podLabels == { "azure.workload.identity/use" = "true" }
+      && yamldecode(module.helpdesk.rendered_values).backend.serviceAccount.annotations == { "azure.workload.identity/client-id" = "11111111-2222-3333-4444-555555555555" }
+      && yamldecode(module.helpdesk.rendered_values).backend.serviceAccount.name == "helpdesk-backend"
+    )
+    error_message = "the backend must sign in as its managed identity through AKS workload identity"
+  }
+  assert {
+    condition = (
+      module.helpdesk.foundry.mode == "create"
+      && module.helpdesk.foundry.kind == "AIServices"
+      && module.helpdesk.foundry.local_auth_enabled == false
+      && toset(module.helpdesk.foundry.roles) == toset(["Cognitive Services User", "Cognitive Services Contributor"])
+      && module.helpdesk.foundry.federated_subject == "system:serviceaccount:helpdesk:helpdesk-backend"
+      && module.helpdesk.foundry.federated_issuer == "https://westus2.oic.prod-aks.azure.com/tenant/acme/"
+    )
+    error_message = "create: a keyless AIServices account, the identity federated to the backend's service account, with data-plane and deployment rights on that account only"
+  }
+  assert {
+    condition     = output.foundry.account_created == true
+    error_message = "the Foundry details must be an app output"
+  }
+  assert {
+    condition     = module.helpdesk.foundry.location == "eastus2"
+    error_message = "a region without Claude (westus2) falls back to eastus2"
+  }
+}
+
+run "foundry_existing" {
+  command = apply
+
+  variables {
+    helpdesk = {
+      mode = "create"
+      values = {
+        local_admin_email = "admin@example.com"
+        foundry = {
+          mode        = "existing"
+          resource_id = "/subscriptions/s/resourceGroups/theirs/providers/Microsoft.CognitiveServices/accounts/theirs"
+          base_url    = "https://theirs.services.ai.azure.com/anthropic"
+          deployments = ["claude-sonnet-4-6", "claude-haiku-4-5"]
+        }
+      }
+    }
+  }
+
+  assert {
+    condition = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm == {
+      azureFoundry = { baseUrl = "https://theirs.services.ai.azure.com/anthropic", clientId = "11111111-2222-3333-4444-555555555555" }
+      models       = [{ id = "claude-sonnet-4-6" }, { id = "claude-haiku-4-5" }]
+    }
+    error_message = "existing: setup uses the given resource and deployments and creates none"
+  }
+  assert {
+    condition     = module.helpdesk.foundry.account_created == false && module.helpdesk.foundry.roles == ["Cognitive Services User"] && module.helpdesk.foundry.role_scope == "/subscriptions/s/resourceGroups/theirs/providers/Microsoft.CognitiveServices/accounts/theirs"
+    error_message = "existing: no account, only the data-plane role on the given resource"
+  }
+}
+
+run "foundry_none" {
+  command = apply
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { mode = "none" } } }
+  }
+
+  assert {
+    condition     = !can(yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm) && !can(yamldecode(module.helpdesk.rendered_values).backend.podLabels)
+    error_message = "none: no LLM provider seeded and no workload identity"
+  }
+  assert {
+    condition     = module.helpdesk.foundry.mode == "none" && module.helpdesk.foundry.account_created == false
+    error_message = "none: nothing created"
+  }
+}
+
+run "foundry_existing_requires_ids" {
+  command = plan
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { mode = "existing" } } }
+  }
+
+  expect_failures = [var.helpdesk]
+}
+
+# Azure deploys Claude only with the organization that will use it (name, industry, two-letter country code).
+run "foundry_organization" {
+  command = apply
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { organization = { name = "Contoso", industry = "Law", country = "us" } } } }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm.azureFoundry.organization == { name = "Contoso", industry = "Law", country = "US" }
+    error_message = "the organization must reach the chart's first-run setup, country upper-cased"
+  }
+}
+
+run "foundry_organization_rejects_bad_country" {
+  command = plan
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", foundry = { organization = { name = "Contoso", industry = "Law", country = "United States" } } } }
+  }
+
+  expect_failures = [var.helpdesk]
+}
+
+# The Cloud Setup wizard sets the organization as flat values (it can't edit the foundry object).
+run "foundry_organization_from_wizard" {
+  command = apply
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", organization_name = " Contoso ", organization_industry = "Law", organization_country = "us" } }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).firstRunSetup.llm.azureFoundry.organization == { name = "Contoso", industry = "Law", country = "US" }
+    error_message = "the wizard's organization values must reach the chart's first-run setup, trimmed and the country upper-cased"
+  }
+}
+
+run "foundry_organization_from_wizard_rejects_bad_country" {
+  command = plan
+
+  variables {
+    helpdesk = { mode = "create", values = { local_admin_email = "admin@example.com", organization_name = "Contoso", organization_industry = "Law", organization_country = "USA" } }
+  }
+
+  expect_failures = [var.helpdesk]
 }
