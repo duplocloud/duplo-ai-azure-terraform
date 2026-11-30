@@ -24,6 +24,8 @@ locals {
     slack_helpdesk_default_workspace = var.slack_helpdesk_default_workspace
     slack_app_portals                = var.slack_app_portals
     helpdesk_mcp_enabled             = var.helpdesk_mcp_enabled
+    collector_enabled                = var.helpdesk_analytics_collector_enabled
+    deployment_name                  = var.deployment_name
     backend_image_tag                = var.backend_image_tag
     frontend_image_tag               = var.frontend_image_tag
     foundry_on                       = local.foundry_on

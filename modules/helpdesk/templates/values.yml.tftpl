@@ -1,8 +1,12 @@
 # AWS-only components and the GKE Gateway API path are not used on Azure.
 bedrockSubscription:
   enabled: false
+# The analytics collector reports usage and inventory to the console. Auth and the service account stay with the
+# chart: it presents the license first (secrets.licensingToken), and the console matches the environment on it.
 collector:
-  enabled: false
+  enabled: ${collector_enabled}
+  product:
+    instance: "${deployment_name}"
 gateway:
   enabled: false
   internal:

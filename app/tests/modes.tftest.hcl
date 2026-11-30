@@ -122,6 +122,31 @@ run "local_admin_and_foundry" {
     condition     = yamldecode(module.helpdesk.rendered_values).duploAgent.securityContext == { appArmorProfile = { type = "Unconfined" } }
     error_message = "the agent container runs AppArmor-unconfined so its bwrap sandbox can mount"
   }
+
+  # Auth and the service account stay with the chart: license first, cloud identity second.
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = true, product = { instance = "acme" } }
+    error_message = "the analytics collector runs by default, reporting as the deployment, with the chart's auth"
+  }
+}
+
+run "collector_disabled" {
+  command = apply
+
+  variables {
+    helpdesk = {
+      mode = "create"
+      values = {
+        local_admin_email                    = "admin@example.com"
+        helpdesk_analytics_collector_enabled = false
+      }
+    }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = false, product = { instance = "acme" } }
+    error_message = "helpdesk_analytics_collector_enabled = false turns the collector off and keeps its instance"
+  }
 }
 
 run "azure_ingress_and_storage" {
@@ -163,7 +188,7 @@ run "azure_ingress_and_storage" {
   }
 
   assert {
-    condition     = yamldecode(module.helpdesk.rendered_values).bedrockSubscription.enabled == false && yamldecode(module.helpdesk.rendered_values).collector.enabled == false
+    condition     = yamldecode(module.helpdesk.rendered_values).bedrockSubscription.enabled == false
     error_message = "AWS-only components should be off"
   }
 }
