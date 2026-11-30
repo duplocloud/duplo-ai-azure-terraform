@@ -130,7 +130,8 @@ defaults. Notable ones: `cluster.values.api_authorized_ip_ranges` (limit the Kub
 the NAT egress IP is added automatically), `cluster.values.node_vm_size`, `gateway.values.sku_name`
 (`WAF_v2` for a web application firewall), and `helpdesk.values.local_admin_email`, `foundry`, `azure_base_url`
 (an optional Foundry endpoint plus `secrets.azure_api_key` for the agent's own key-based access), `xterm_enabled`,
-`chart_version`.
+`helpdesk_analytics_collector_enabled` (default `true`: the analytics collector reports usage and inventory to
+DuploCloud; see [PRIVACY.md](PRIVACY.md)), `chart_version`.
 
 ## Usage
 
