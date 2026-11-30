@@ -146,6 +146,13 @@ variable "mongodb_backup_enabled" {
   nullable    = false
 }
 
+variable "helpdesk_analytics_collector_enabled" {
+  description = "Run the analytics collector, which reports usage and inventory to the console"
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "helpdesk_mcp_enabled" {
   description = "Enable the helpdesk-mcp deployment"
   type        = bool
@@ -204,7 +211,7 @@ variable "slack_app_portals" {
 }
 
 variable "deployment_name" {
-  description = "Deployment name; prefixes the Foundry account and the backend's managed identity"
+  description = "Deployment name; prefixes the Foundry account and the backend's managed identity, and names the analytics collector instance"
   type        = string
   default     = "helpdesk"
   nullable    = false

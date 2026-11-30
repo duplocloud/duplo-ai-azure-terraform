@@ -54,7 +54,8 @@ variable "addons" {
 # helpdesk: { mode = "create", values }
 # values: local_admin_email (required; sign-in is the local admin only, who is also the
 #   super user), and optional azure_base_url, chart_version, namespace, release_name,
-#   xterm_enabled, mongodb_backup_enabled, helpdesk_mcp_enabled, backend_image_tag,
+#   xterm_enabled, mongodb_backup_enabled, helpdesk_mcp_enabled,
+#   helpdesk_analytics_collector_enabled, backend_image_tag,
 #   frontend_image_tag, slack_*, foundry, organization_name, organization_industry,
 #   organization_country
 variable "helpdesk" {
