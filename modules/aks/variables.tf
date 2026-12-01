@@ -78,14 +78,20 @@ variable "node_vm_size" {
 }
 
 variable "node_count" {
-  description = "Number of nodes (the minimum when autoscaling)"
+  description = "Number of nodes, at least 2 and at least one per zone in node_zones (the minimum when autoscaling)"
   type        = number
-  default     = 3
+  default     = 2
   nullable    = false
 
   validation {
-    condition     = var.node_count >= 3
-    error_message = "node_count must be at least 3."
+    condition     = var.node_count >= 2
+    error_message = "node_count must be at least 2."
+  }
+
+  # A zone with no node strands any zonal (LRS) disk created there: its pod can never be scheduled.
+  validation {
+    condition     = var.node_count >= length(var.node_zones)
+    error_message = "node_count must be at least the number of node_zones, so every zone has a node."
   }
 }
 
@@ -104,9 +110,9 @@ variable "node_max_count" {
 }
 
 variable "node_zones" {
-  description = "Availability zones for the nodes. Use [] in regions without zones."
+  description = "Availability zones for the nodes, at most node_count of them. Use [] in regions without zones."
   type        = list(string)
-  default     = ["1", "2", "3"]
+  default     = ["1", "2"]
   nullable    = false
 }
 
