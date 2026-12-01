@@ -200,6 +200,11 @@ and roles), and the sensitive `secrets` and `generated`.
   time, interrupting running tickets. Apply when none are running, or set
   `cluster.values.node_os_sku = "Ubuntu"` to wait for a window (the agent's shell commands keep failing
   until you switch).
+- **vCPU quota**: the default node pool is 2 x `Standard_D4s_v5` (8 vCPUs; Helpdesk requests about 4 vCPUs),
+  which fits a subscription's default 10-vCPU regional quota. The DSv5 family has its own quota, which can be
+  0 in a region: check `az vm list-usage -l <region>` and pick another `cluster.values.node_vm_size` if so. A
+  node-image upgrade adds one surge node while it runs (12 vCPUs): on a 10-vCPU subscription it fails and the
+  nodes stay on their current image until the quota is raised.
 
 ## Security
 
