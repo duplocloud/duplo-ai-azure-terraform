@@ -163,6 +163,11 @@ run "azure_ingress_and_storage" {
   }
 
   assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).ingress.annotations["appgw.ingress.kubernetes.io/request-timeout"] == "1900"
+    error_message = "the gateway holds a request open 1900 s, longer than the agent's ask_human callback (1860 s)"
+  }
+
+  assert {
     condition     = yamldecode(module.helpdesk.rendered_values).ingress.annotations["alb.ingress.kubernetes.io/ssl-redirect"] == null
     error_message = "the chart's AWS ALB annotation should be removed"
   }
