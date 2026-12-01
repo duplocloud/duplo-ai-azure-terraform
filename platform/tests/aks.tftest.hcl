@@ -79,8 +79,9 @@ run "aks_waits_for_agic_role_propagation" {
 }
 
 # DUPLOAI-5982: the default node pool fits a subscription's default 10-vCPU regional quota. Helpdesk requests about
-# 4.1 vCPU / 6.5 GiB, so 2 x Standard_D4s_v5 (8 vCPUs) holds it with room to spare. A node-image upgrade still adds one
-# surge node (12 vCPUs): azurerm 4.x has no max_unavailable on the default node pool, and AKS needs max_surge >= 1.
+# 4.1 vCPU / 6.5 GiB, so 2 x Standard_D4s_v5 (8 vCPUs) holds it with room to spare. The nodes span 2 zones, one node
+# each, so every zone a zonal (LRS) disk can be created in has a node to attach it to. An upgrade still adds one surge
+# node (12 vCPUs): azurerm 4.x has no max_unavailable on the default node pool, and AKS needs max_surge >= 1.
 run "aks_default_pool_fits_a_10_vcpu_quota" {
   command = plan
 
@@ -110,12 +111,42 @@ run "aks_default_pool_fits_a_10_vcpu_quota" {
   }
 
   assert {
+    condition     = tolist(azurerm_kubernetes_cluster.this.default_node_pool[0].zones) == tolist(["1", "2"])
+    error_message = "the default pool spans zones 1 and 2, one node in each"
+  }
+
+  assert {
     condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].upgrade_settings[0].max_surge == "1"
     error_message = "upgrades add at most one surge node"
   }
 }
 
-run "aks_accepts_two_nodes" {
+run "aks_autoscaling_minimum_is_node_count" {
+  command = plan
+
+  module {
+    source = "../modules/aks"
+  }
+
+  variables {
+    cluster_name          = "acme-aks"
+    location              = "westus2"
+    resource_group_name   = "acme-rg"
+    resource_group_id     = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg"
+    vnet_id               = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/virtualNetworks/acme-vnet"
+    aks_subnet_id         = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/virtualNetworks/acme-vnet/subnets/snet-aks-nodes"
+    app_gateway_id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/applicationGateways/acme-appgw"
+    app_gateway_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/virtualNetworks/acme-vnet/subnets/snet-appgw"
+    node_autoscaling      = true
+  }
+
+  assert {
+    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].min_count == 2
+    error_message = "with autoscaling, node_count is the pool's minimum"
+  }
+}
+
+run "aks_refuses_a_zone_without_a_node" {
   command = plan
 
   module {
@@ -132,12 +163,10 @@ run "aks_accepts_two_nodes" {
     app_gateway_id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/applicationGateways/acme-appgw"
     app_gateway_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/virtualNetworks/acme-vnet/subnets/snet-appgw"
     node_count            = 2
+    node_zones            = ["1", "2", "3"]
   }
 
-  assert {
-    condition     = azurerm_kubernetes_cluster.this.default_node_pool[0].node_count == 2
-    error_message = "node_count = 2 is allowed"
-  }
+  expect_failures = [var.node_count]
 }
 
 run "aks_refuses_one_node" {
@@ -157,6 +186,7 @@ run "aks_refuses_one_node" {
     app_gateway_id        = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/applicationGateways/acme-appgw"
     app_gateway_subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/acme-rg/providers/Microsoft.Network/virtualNetworks/acme-vnet/subnets/snet-appgw"
     node_count            = 1
+    node_zones            = []
   }
 
   expect_failures = [var.node_count]
