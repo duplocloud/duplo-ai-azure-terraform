@@ -78,14 +78,14 @@ variable "node_vm_size" {
 }
 
 variable "node_count" {
-  description = "Number of nodes (the minimum when autoscaling)"
+  description = "Number of nodes (the minimum when autoscaling). The default 2 x Standard_D4s_v5 (8 vCPUs) fits a subscription's default 10-vCPU regional quota; a node-image upgrade adds one surge node while it runs."
   type        = number
-  default     = 3
+  default     = 2
   nullable    = false
 
   validation {
-    condition     = var.node_count >= 3
-    error_message = "node_count must be at least 3."
+    condition     = var.node_count >= 2
+    error_message = "node_count must be at least 2."
   }
 }
 
