@@ -119,6 +119,7 @@ module "helpdesk" {
   helpdesk_analytics_collector_enabled = try(var.helpdesk.values.helpdesk_analytics_collector_enabled, null)
   backend_image_tag                    = try(var.helpdesk.values.backend_image_tag, null)
   frontend_image_tag                   = try(var.helpdesk.values.frontend_image_tag, null)
+  agent_image_tag                      = try(var.helpdesk.values.agent_image_tag, null)
   slack_backend_enabled                = try(var.helpdesk.values.slack_backend_enabled, null)
   slack_backend_image_tag              = try(var.helpdesk.values.slack_backend_image_tag, null)
   slack_helpdesk_default_agent         = try(var.helpdesk.values.slack_helpdesk_default_agent, null)

@@ -28,6 +28,7 @@ locals {
     deployment_name                  = var.deployment_name
     backend_image_tag                = var.backend_image_tag
     frontend_image_tag               = var.frontend_image_tag
+    agent_image_tag                  = var.agent_image_tag
     foundry_on                       = local.foundry_on
     foundry_create                   = local.foundry_create
     backend_service_account          = local.backend_service_account

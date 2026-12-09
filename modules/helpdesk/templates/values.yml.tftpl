@@ -110,6 +110,10 @@ slackBackend:
 %{ endif ~}
 duploAgent:
   enabled: true
+%{ if agent_image_tag != "" ~}
+  image:
+    tag: "${agent_image_tag}"
+%{ endif ~}
   # The agent mounts the backend claim; pointing its own claim there too stops the
   # chart from creating an unused one.
   persistence:

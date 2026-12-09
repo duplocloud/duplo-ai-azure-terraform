@@ -56,7 +56,7 @@ variable "addons" {
 #   super user), and optional azure_base_url, chart_version, namespace, release_name,
 #   xterm_enabled, mongodb_backup_enabled, helpdesk_mcp_enabled,
 #   helpdesk_analytics_collector_enabled, backend_image_tag,
-#   frontend_image_tag, slack_*, foundry, organization_name, organization_industry,
+#   frontend_image_tag, agent_image_tag, slack_*, foundry, organization_name, organization_industry,
 #   organization_country
 variable "helpdesk" {
   description = "DuploCloud AI layer (module helpdesk)"
