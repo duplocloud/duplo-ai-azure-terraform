@@ -128,6 +128,11 @@ run "local_admin_and_foundry" {
     error_message = "the agent container runs AppArmor-unconfined so its bwrap sandbox can mount"
   }
 
+  assert {
+    condition     = !can(yamldecode(module.helpdesk.rendered_values).duploAgent.image)
+    error_message = "without agent_image_tag the duplo-agent image must use the chart default"
+  }
+
   # Auth and the service account stay with the chart: license first, cloud identity second.
   assert {
     condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = true, product = { instance = "acme" } }
@@ -151,6 +156,35 @@ run "collector_disabled" {
   assert {
     condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = false, product = { instance = "acme" } }
     error_message = "helpdesk_analytics_collector_enabled = false turns the collector off and keeps its instance"
+  }
+}
+
+run "image_tag_overrides" {
+  command = apply
+
+  variables {
+    helpdesk = {
+      mode = "create"
+      values = {
+        local_admin_email  = "admin@example.com"
+        backend_image_tag  = "b-1.2.3"
+        frontend_image_tag = "f-1.2.3"
+        agent_image_tag    = "a-1.2.3"
+      }
+    }
+  }
+
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).duploAgent.image.tag == "a-1.2.3"
+    error_message = "agent_image_tag must set duploAgent.image.tag"
+  }
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).duploAgent.securityContext == { appArmorProfile = { type = "Unconfined" } }
+    error_message = "the agent tag must not replace the rest of the duploAgent block"
+  }
+  assert {
+    condition     = yamldecode(module.helpdesk.rendered_values).backend.image.tag == "b-1.2.3" && yamldecode(module.helpdesk.rendered_values).frontend.image.tag == "f-1.2.3"
+    error_message = "backend and frontend tags must still be set"
   }
 }
 
