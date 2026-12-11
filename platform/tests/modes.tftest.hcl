@@ -109,6 +109,34 @@ run "greenfield" {
   }
 }
 
+run "dns_tags_use_letters_and_digits_only" {
+  command = plan
+
+  variables {
+    common_tags = { owner = "test", "cost:center" = "42" }
+  }
+
+  assert {
+    condition     = alltrue([for k in keys(local.dns_tags) : can(regex("^[0-9A-Za-z]+$", k))])
+    error_message = "every DNS tag name should use letters and digits only (Azure DNS drops the others)"
+  }
+
+  assert {
+    condition = (
+      local.dns_tags["duplocloudDeployment"] == "acme" &&
+      local.dns_tags["duplocloudManagedBy"] == "cloud-deployment-agent" &&
+      local.dns_tags["owner"] == "test" &&
+      local.dns_tags["costcenter"] == "42"
+    )
+    error_message = "the DNS resources should get the deployment tags and common_tags under DNS-safe names"
+  }
+
+  assert {
+    condition     = azurerm_resource_group.this[0].tags["duplocloud:deployment"] == "acme" && azurerm_resource_group.this[0].tags["cost:center"] == "42"
+    error_message = "resources outside Azure DNS should keep the original tag names"
+  }
+}
+
 run "existing_everything" {
   command = plan
 

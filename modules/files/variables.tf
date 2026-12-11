@@ -65,3 +65,15 @@ variable "tags" {
   default     = {}
   nullable    = false
 }
+
+variable "dns_tags" {
+  description = "Tags for the private DNS zone and its virtual network link. Azure DNS drops tag names with special characters, so these use letters and digits only."
+  type        = map(string)
+  default     = {}
+  nullable    = false
+
+  validation {
+    condition     = alltrue([for k in keys(var.dns_tags) : can(regex("^[0-9A-Za-z]+$", k))])
+    error_message = "Azure DNS tag names may use letters and digits only."
+  }
+}

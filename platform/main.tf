@@ -13,6 +13,20 @@ locals {
     "duplocloud:managed-by" = "cloud-deployment-agent"
   })
 
+  # Azure DNS (public and private zones, their records and virtual network links) drops tag names with
+  # special characters such as ":" without an error, so the tags above would show as a change on every
+  # plan. Those resources get the same tags with letters and digits only in the names.
+  dns_tags = merge(
+    merge([
+      for k, v in(var.common_tags != null ? var.common_tags : {}) : { (replace(k, "/[^0-9A-Za-z]/", "")) = v }
+      if length(replace(k, "/[^0-9A-Za-z]/", "")) > 0
+    ]...),
+    {
+      duplocloudDeployment = var.deployment.name
+      duplocloudManagedBy  = "cloud-deployment-agent"
+    },
+  )
+
   cluster_name = try(var.cluster.values.cluster_name, "${local.name}-aks")
 
   # Whether a PFX was supplied is not itself secret.
@@ -152,6 +166,7 @@ module "files" {
   replication                = try(var.storage.values.replication, null)
   backend_quota_gib          = try(var.storage.values.backend_quota_gib, null)
   tags                       = local.tags
+  dns_tags                   = local.dns_tags
 }
 
 module "dns" {
@@ -163,5 +178,5 @@ module "dns" {
   zone_name                = try(var.dns.values.zone_name, null)
   zone_resource_group_name = try(var.dns.values.zone_resource_group_name, null)
   ttl                      = try(var.dns.values.ttl, null)
-  tags                     = local.tags
+  tags                     = local.dns_tags
 }
