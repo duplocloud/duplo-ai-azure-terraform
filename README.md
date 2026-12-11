@@ -123,6 +123,9 @@ Other inputs:
 The Azure resources that the platform root creates also get two tags: `duplocloud:deployment = <deployment.name>`
 and `duplocloud:managed-by = cloud-deployment-agent`. The `managed-by` value is fixed and identifies resources
 created by this code, whoever runs it; it does not mean DuploCloud manages your subscription.
+Azure DNS drops tag names with special characters, so the DNS resources (the private zone for Azure Files,
+its virtual network link and the A records) get the same tags with letters and digits only in the names:
+`duplocloudDeployment`, `duplocloudManagedBy`, and each `common_tags` name with other characters removed.
 
 Pass both `secrets` maps as `TF_VAR_secrets` so they never land in a file. The module variables
 (`modules/*/variables.tf`) are the full list of `values` each layer accepts, with descriptions and

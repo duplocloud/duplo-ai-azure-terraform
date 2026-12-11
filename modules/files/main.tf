@@ -48,7 +48,7 @@ resource "azurerm_storage_share" "backend" {
 resource "azurerm_private_dns_zone" "file" {
   name                = "privatelink.file.core.windows.net"
   resource_group_name = var.resource_group_name
-  tags                = var.tags
+  tags                = var.dns_tags
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "file" {
@@ -57,7 +57,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "file" {
   private_dns_zone_name = azurerm_private_dns_zone.file.name
   virtual_network_id    = var.vnet_id
   registration_enabled  = false
-  tags                  = var.tags
+  tags                  = var.dns_tags
 }
 
 resource "azurerm_private_endpoint" "file" {

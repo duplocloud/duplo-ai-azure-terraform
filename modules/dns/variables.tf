@@ -30,8 +30,13 @@ variable "ttl" {
 }
 
 variable "tags" {
-  description = "Tags applied to all resources"
+  description = "Tags for the A records. Azure DNS drops tag names with special characters, so use letters and digits only."
   type        = map(string)
   default     = {}
   nullable    = false
+
+  validation {
+    condition     = alltrue([for k in keys(var.tags) : can(regex("^[0-9A-Za-z]+$", k))])
+    error_message = "Azure DNS tag names may use letters and digits only."
+  }
 }
