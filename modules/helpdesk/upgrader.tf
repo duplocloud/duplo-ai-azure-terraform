@@ -43,6 +43,7 @@ locals {
 }
 
 resource "helm_release" "upgrader_collector_rbac" {
+  # False after an apply destroys this resource, and that destroy uninstalls the helpdesk-upgrader release.
   count = var.upgrader_collector_rbac ? 1 : 0
 
   name            = "helpdesk-upgrader"
