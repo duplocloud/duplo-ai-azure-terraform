@@ -25,7 +25,7 @@ variable "chart_version" {
 }
 
 variable "upgrader_collector_rbac" {
-  description = "Upgrade the hook-installed upgrader after the helpdesk release. Set false when the chart has no upgrader hook."
+  description = "Upgrade the hook-installed upgrader after helpdesk. Set false with no upgrader hook. False after an apply uninstalls it."
   type        = bool
   default     = true
   nullable    = false
