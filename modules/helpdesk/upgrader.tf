@@ -1,6 +1,7 @@
 # The bootstrap hook installs helpdesk-upgrader namespaced, and it forces
 # rbac.clusterScope and the collector Kubernetes grants off. Cloud Setup already
-# holds cluster-admin, so this upgrade turns those grants on. reuse_values keeps
+# holds cluster-admin, so this upgrade turns clusterScope on, and turns the
+# collector Kubernetes grants on when the collector is enabled. reuse_values keeps
 # the channel, schedule and provenance the hook wrote. The chart version stays
 # the one already installed. The chart path follows the live image, because a
 # self-upgrade can move the release from duplo-helpdesk-upgrader to
@@ -52,12 +53,12 @@ resource "helm_release" "upgrader_collector_rbac" {
 
   set {
     name  = "rbac.clusterScopeExtensions.collectorK8s"
-    value = "true"
+    value = tostring(var.helpdesk_analytics_collector_enabled)
   }
 
   set {
     name  = "rbac.namespaceScopeExtensions.collectorK8s"
-    value = "true"
+    value = tostring(var.helpdesk_analytics_collector_enabled)
   }
 
   depends_on = [data.kubernetes_resource.helpdesk_upgrader]

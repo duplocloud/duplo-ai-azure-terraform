@@ -165,6 +165,20 @@ run "local_admin_and_foundry" {
     condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = true, product = { instance = "acme" } }
     error_message = "the analytics collector runs by default, reporting as the deployment, with the chart's auth"
   }
+
+  assert {
+    condition     = module.helpdesk.upgrader_release.chart == "helpdesk-upgrader" && module.helpdesk.upgrader_release.version == "0.6.28"
+    error_message = "the duplo-helpdesk-upgrader image keeps the helpdesk-upgrader chart path and the installed chart version"
+  }
+
+  assert {
+    condition = (
+      module.helpdesk.upgrader_release.set["rbac.clusterScope"] == "true"
+      && module.helpdesk.upgrader_release.set["rbac.clusterScopeExtensions.collectorK8s"] == "true"
+      && module.helpdesk.upgrader_release.set["rbac.namespaceScopeExtensions.collectorK8s"] == "true"
+    )
+    error_message = "a default install turns clusterScope and both collector Kubernetes grants on"
+  }
 }
 
 run "collector_disabled" {
@@ -183,6 +197,54 @@ run "collector_disabled" {
   assert {
     condition     = yamldecode(module.helpdesk.rendered_values).collector == { enabled = false, product = { instance = "acme" } }
     error_message = "helpdesk_analytics_collector_enabled = false turns the collector off and keeps its instance"
+  }
+
+  assert {
+    condition = (
+      module.helpdesk.upgrader_release.set["rbac.clusterScope"] == "true"
+      && module.helpdesk.upgrader_release.set["rbac.clusterScopeExtensions.collectorK8s"] == "false"
+      && module.helpdesk.upgrader_release.set["rbac.namespaceScopeExtensions.collectorK8s"] == "false"
+    )
+    error_message = "collector off keeps clusterScope on and leaves both collector Kubernetes grants off"
+  }
+}
+
+run "upgrader_duplo_ai_chart" {
+  command = apply
+
+  override_data {
+    target = module.helpdesk.data.kubernetes_resource.helpdesk_upgrader
+    values = {
+      object = {
+        metadata = {
+          labels = {
+            "helm.sh/chart"             = "helpdesk-upgrader-0.6.28"
+            "app.kubernetes.io/version" = "0.6.28"
+          }
+        }
+        spec = {
+          jobTemplate = {
+            spec = {
+              template = {
+                spec = {
+                  containers = [{
+                    image = "quay.io/duplocloud/duplo-ai-upgrader:0.6.28"
+                  }]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition = (
+      module.helpdesk.upgrader_release.chart == "duplo-ai-upgrader-chart"
+      && module.helpdesk.upgrader_release.version == "0.6.28"
+    )
+    error_message = "a duplo-ai-upgrader image uses the duplo-ai-upgrader-chart path and keeps the installed chart version"
   }
 }
 
