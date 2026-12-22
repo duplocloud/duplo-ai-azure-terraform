@@ -33,12 +33,12 @@ output "sensitive_value_labels" {
 }
 
 output "upgrader_release" {
-  description = "Upgrader chart path, installed chart version, and the RBAC flags this module sets (for tests)"
-  value = {
-    chart   = helm_release.upgrader_collector_rbac.chart
-    version = helm_release.upgrader_collector_rbac.version
-    set     = { for s in helm_release.upgrader_collector_rbac.set : s.name => s.value }
-  }
+  description = "Upgrader chart path, version, and RBAC flags, or null when that upgrade is skipped (for tests)"
+  value = try({
+    chart   = helm_release.upgrader_collector_rbac[0].chart
+    version = helm_release.upgrader_collector_rbac[0].version
+    set     = { for s in helm_release.upgrader_collector_rbac[0].set : s.name => s.value }
+  }, null)
 }
 
 output "foundry" {
