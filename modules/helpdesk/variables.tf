@@ -24,6 +24,13 @@ variable "chart_version" {
   nullable    = false
 }
 
+variable "upgrader_collector_rbac" {
+  description = "Upgrade the hook-installed upgrader after helpdesk. Set false with no upgrader hook. False after an apply uninstalls it."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
 variable "helpdesk_dns" {
   description = "DuploCloud AI DNS hostname (e.g. duplo-ai.example.com)"
   type        = string

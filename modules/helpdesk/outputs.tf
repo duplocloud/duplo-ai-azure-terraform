@@ -32,6 +32,15 @@ output "sensitive_value_labels" {
   value       = [for s in local.sensitive_entries : s.label]
 }
 
+output "upgrader_release" {
+  description = "Upgrader chart path, version, and RBAC flags, or null when that upgrade is skipped (for tests)"
+  value = try({
+    chart   = helm_release.upgrader_collector_rbac[0].chart
+    version = helm_release.upgrader_collector_rbac[0].version
+    set     = { for s in helm_release.upgrader_collector_rbac[0].set : s.name => s.value }
+  }, null)
+}
+
 output "foundry" {
   description = "First-run setup's Azure Foundry LLM provider: what was created and granted (for tests and audits)"
   value = {

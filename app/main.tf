@@ -96,10 +96,11 @@ module "helpdesk" {
   jwt_shared_secret     = random_password.jwt_shared_secret.result
   mongodb_root_password = random_password.mongodb_root_password.result
 
-  release_name   = try(var.helpdesk.values.release_name, null)
-  namespace      = try(var.helpdesk.values.namespace, null)
-  chart_version  = try(var.helpdesk.values.chart_version, null)
-  azure_base_url = try(var.helpdesk.values.azure_base_url, null)
+  release_name            = try(var.helpdesk.values.release_name, null)
+  namespace               = try(var.helpdesk.values.namespace, null)
+  chart_version           = try(var.helpdesk.values.chart_version, null)
+  upgrader_collector_rbac = try(var.helpdesk.values.upgrader_collector_rbac, null)
+  azure_base_url          = try(var.helpdesk.values.azure_base_url, null)
 
   local_admin_email = try(trimspace(var.helpdesk.values.local_admin_email), "")
 
